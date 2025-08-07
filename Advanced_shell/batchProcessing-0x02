@@ -1,0 +1,39 @@
+#!/bin/bash
+
+# Directory: ALXprodev-Devops/Advanced_shell/batchProcessing-0x02
+# File: batchProcessing-0x02
+
+# List of Pokémon to fetch (use lowercase names)
+pokemon_list=(bulbasaur ivysaur venusaur charmander charmeleon)
+
+# Create or clear the error log
+ERROR_LOG="errors.txt"
+> "$ERROR_LOG"
+mkdir -p  pokemon_data
+# Loop through each Pokémon
+for pokemon in "${pokemon_list[@]}"; do
+    echo "Fetching data for $pokemon..."
+
+    # Try up to 3 times
+    for attempt in {1..3}; do
+        # Perform API request
+        curl -s -f "https://pokeapi.co/api/v2/pokemon/$pokemon" -o "pokemon_data/${pokemon}.json"
+
+        # Check if successful
+        if [ $? -eq 0 ]; then
+            echo "✅ Success: $pokemon.json saved"
+            break
+        else
+            echo "⚠️ Attempt $attempt failed for $pokemon..."
+            sleep 2  # Wait before retrying
+        fi
+    done
+
+    # If after 3 attempts the file wasn't created, log the error
+    if [ ! -s "${pokemon}.json" ]; then
+        echo "❌ Error: Failed to fetch $pokemon after 3 attempts at $(date)" >> "$ERROR_LOG"
+    fi
+
+    # Wait between Pokémon to avoid API rate-limiting
+    sleep 2
+done

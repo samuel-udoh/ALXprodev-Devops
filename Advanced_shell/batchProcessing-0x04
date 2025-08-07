@@ -1,0 +1,47 @@
+#!/bin/bash
+
+# List of Pokémon to fetch
+pokemon_list=(bulbasaur ivysaur venusaur charmander charmeleon)
+
+# Create or clear error log
+ERROR_LOG="errors.txt"
+> "$ERROR_LOG"
+
+# Max retry attempts per Pokémon
+MAX_RETRIES=3
+
+# Function to fetch a single Pokémon with retries
+fetch_pokemon() {
+    local name="$1"
+    local retries=0
+    local success=0
+
+    echo "Fetching $name..."
+
+    while [ $retries -lt $MAX_RETRIES ]; do
+        if curl -s -f "https://pokeapi.co/api/v2/pokemon/$name" -o "${name}.json"; then
+            echo "✅ Success: $name.json"
+            success=1
+            break
+        else
+            echo "⚠️ Retry $((retries + 1)) for $name"
+            sleep 2
+            retries=$((retries + 1))
+        fi
+    done
+
+    if [ $success -ne 1 ]; then
+        echo "❌ Failed to fetch $name after $MAX_RETRIES attempts at $(date)" >> "$ERROR_LOG"
+    fi
+}
+
+# Loop through Pokémon and run each fetch in the background
+for pokemon in "${pokemon_list[@]}"; do
+    fetch_pokemon "$pokemon" &  # "&" indicate run in background
+done 
+
+# Wait for all background jobs to finish
+wait
+
+echo ""
+echo "All fetches completed."

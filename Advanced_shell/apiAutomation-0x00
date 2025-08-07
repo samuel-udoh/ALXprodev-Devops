@@ -1,0 +1,13 @@
+#!/bin/bash
+
+API_URL="https://pokeapi.co/api/v2/pokemon/pikachu"
+
+OUTPUT_FILE="data.json"
+ERROR_FILE="errors.txt"
+
+if curl --fail --silent --show-error "$API_URL" -o "$OUTPUT_FILE" 2> "$ERROR_FILE";then
+    rm -f "$ERROR_FILE"
+    echo "Pokémon data for Pikachu has been saved to $OUTPUT_FILE"
+else
+     echo "An error occurred. Check $ERROR_FILE for details."
+fi
