@@ -3,14 +3,14 @@
 # List of Pokémon to fetch
 pokemon_list=(bulbasaur ivysaur venusaur charmander charmeleon)
 
-# Create or clear error log
+# Create or clear the error log file for this run
 ERROR_LOG="errors.txt"
 > "$ERROR_LOG"
 
-# Max retry attempts per Pokémon
+# Set the maximum number of retry attempts for each Pokémon
 MAX_RETRIES=3
 
-# Function to fetch a single Pokémon with retries
+# A function to fetch data for a single Pokémon, including a retry mechanism
 fetch_pokemon() {
     local name="$1"
     local retries=0
@@ -18,30 +18,43 @@ fetch_pokemon() {
 
     echo "Fetching $name..."
 
+    # Loop until the max number of retries is reached
     while [ $retries -lt $MAX_RETRIES ]; do
+        # Use curl to fetch the data.
+        # -s (silent) hides the progress meter.
+        # -f (fail) makes curl exit with an error on server issues (like 404).
         if curl -s -f "https://pokeapi.co/api/v2/pokemon/$name" -o "${name}.json"; then
             echo "✅ Success: $name.json"
             success=1
-            break
+            break # Exit the retry loop on success
         else
             echo "⚠️ Retry $((retries + 1)) for $name"
-            sleep 2
+            sleep 2 # Wait for 2 seconds before retrying
             retries=$((retries + 1))
         fi
     done
 
+    # If the fetch was not successful after all retries, log the error.
     if [ $success -ne 1 ]; then
         echo "❌ Failed to fetch $name after $MAX_RETRIES attempts at $(date)" >> "$ERROR_LOG"
     fi
 }
 
-# Loop through Pokémon and run each fetch in the background
-for pokemon in "${pokemon_list[@]}"; do
-    fetch_pokemon "$pokemon" &  # "&" indicate run in background
-done 
+# --- This is where the parallel processing happens ---
 
-# Wait for all background jobs to finish
+# Loop through the list of Pokémon
+for pokemon in "${pokemon_list[@]}"; do
+    # Call the fetch_pokemon function for the current Pokémon and
+    # use the '&' operator to send it to the background.
+    # The script does NOT wait for it to finish and immediately starts the next one.
+    fetch_pokemon "$pokemon" &
+done
+
+# The 'wait' command is crucial.
+# It pauses the script at this point and waits for ALL background jobs
+# that were launched from this script to complete.
 wait
 
+# This part of the script will only execute after all Pokémon fetches are done.
 echo ""
 echo "All fetches completed."
